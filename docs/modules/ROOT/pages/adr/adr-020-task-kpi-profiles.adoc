@@ -1,0 +1,224 @@
+= ADR-020 — Task KPI profiles: a cartridge carries the baseline KPIs of each capability it covers
+
+*Status:* proposed (2026-12-01, for spec v0.5). Extends the descriptor (`capabilities`,
+`measurements`) and adds one machine-readable file per task profile. No ABI, manifest or
+threat-model change. This ADR records the decision; the schema change and the first `kpis.json`
+follow in their own pull request.
+
+== Context
+
+A requirement of the cartridge concept is that cartridges covering the same use case can be compared:
+two speech recognisers on real-time factor and on the wait after the end of speech, two generators on
+time to first token. The descriptor has to carry the numbers that make this possible, and they have to
+mean the same thing in every descriptor.
+
+It does not do that today. Putting a second streaming speech recogniser next to an existing one, on
+the same device and in the same host pipeline, showed where:
+
+. *No KPI set per task.* The only task rule is "`task: asr` needs `quality.wer` or `unmeasured`".
+  `rtf` and the latencies are optional for every task, so two descriptors of the same task may state
+  different numbers, or none.
+. *KPIs without a definition.* `latency_p50_ms` does not say from which event to which. `rtf` is
+  "processing time / audio duration", which does not say whether the audio was paced like a
+  microphone or fed as fast as the device took it. For one recogniser on one device these two
+  readings were about 0.6 and 0.9.
+. *One slot per identity.* `performance` and `quality` exist once per identity (the base and each
+  flavor, ADR-014). A run inside a host application and a run of the cartridge alone on the device
+  are both worth stating, and only one fits; the other goes into `methodology` prose. Which one a
+  descriptor chose is not visible to a tool. `performance` also forbids further properties, so a
+  second number cannot be added next to the first.
+. *One capability per cartridge.* `task` is one string and `quality` one object. A cartridge that
+  recognises speech and also identifies the language, or a head that classifies on top of an encoder
+  (ADR-019), can state one of them.
+. *The comparison rules live in tools.* What an ASR cartridge must report to be comparable is
+  decided by whoever writes the comparison. A blueprint author reading the spec does not find it.
+
+ADR-016 gave every task a place for one measured quality number (`quality.metric`/`value`) and
+said the metric's name is "defined by the task profile where one exists". This ADR is that
+definition, extended from one quality metric to the full set a comparison needs.
+
+== Decision
+
+=== 1. A KPI profile per task profile
+
+Each task profile (ADR-005) gains a KPI profile: a file `kpis.json` published with the spec next to
+the profile in `cartridge-task-profiles` (for `asr/v1`: `asr/v1/kpis.json`). It lists the KPIs of
+that task. Per KPI:
+
+[cols="1,3"]
+|===
+| `name` | The key used in descriptors, measurement records and tools. Lower snake case, unit as suffix
+(`_ms`, `_mb`); ratios are fractions in [0, 1] without a suffix.
+| `unit` | `ratio`, `ms`, `mb`, `count`, `tokens_per_s`, …
+| `better` | `lower` or `higher`: the direction a comparison ranks by.
+| `definition` | From which event to which, over what, with which statistic. Normative.
+| `conditions` | The measurement conditions under which the KPI is defined (below).
+| `level` | `required` for the baseline, `recommended`, or `optional`.
+|===
+
+The profile also defines the task's *baseline condition*: the one condition under which cartridges of
+that task are compared.
+
+=== 2. `measurements`: a list, each entry under a named condition
+
+A descriptor identity (the base and every flavor, ADR-014) carries a list `measurements`. One entry:
+
+[source,json]
+----
+{
+  "capability": "asr",
+  "condition": "pipeline",
+  "kpis": { "wer": 0.18, "stream_rtf": 0.61, "eos_to_final_ms_p50": 1500, "eos_to_final_ms_p95": 3500 },
+  "unmeasured": ["peak_rss_mb"],
+  "cartridge_version": "0.1.1",
+  "dataset": "commands-de-v1",
+  "dataset_digest": "sha256:…",
+  "harness": "…",
+  "measured_on": "32-bit Android device, 4 cores, in a host application, 2026-12-01",
+  "methodology": "a few hundred spoken commands played into the application; …"
+}
+----
+
+* `condition` is one of three values, the same for every task:
+** `pipeline`: on the target device, inside a host application's pipeline, with the other stages of
+   that pipeline running and input arriving at its natural pace. This is what a user gets.
+** `device`: on the target device, the cartridge alone, driven by a harness.
+** `host`: on a development machine. Says nothing about the target; allowed for quality only.
+* `kpis` holds only names the KPI profile defines. A name the profile does not know is a schema
+  error; a number that fits no KPI stays in `methodology`.
+* `unmeasured` lists KPIs that were not measured under this condition. For the baseline entry every
+  `required` KPI is either in `kpis` or in `unmeasured`: absent without a statement is an error, the rule
+  `quality` already follows for `task: asr` (a WER or an explicit `unmeasured`).
+* `dataset`, `dataset_digest`, `harness`, `measured_on` and `methodology` have the meaning they have
+  in `quality` and `performance` today, and belong to the entry. `cartridge_version` names the version
+  that was measured. All KPIs of one entry come from one run.
+* At most one entry per `capability` and `condition`. The latest measurement replaces the earlier
+  one; a history of runs is not the descriptor's job.
+
+=== 3. `capabilities`: what a cartridge can be compared on
+
+A descriptor gains a list `capabilities`. One entry names a `task`, its `task_profile` (`asr/v1`) and
+optionally the `entry` point that serves it. The top-level `task` stays and names the first
+capability, so a host that does not know the list still resolves the cartridge.
+
+A cartridge is comparable with another on a capability when both list it and both carry that
+capability's baseline entry. Tools compare two baseline entries only when the device class in
+`measured_on` and the `dataset_digest` are equal; otherwise they show both and say what differs.
+
+=== 4. `performance` and `quality` become a projection
+
+Both objects stay, so existing hosts and tools keep working. For a task with a KPI profile they are
+no longer written by hand: the materializer (ADR-015) and `ctg-conform` derive them from the first
+capability's baseline entry. For ASR: `rtf` ← `stream_rtf`, `latency_p50_ms` ←
+`eos_to_final_ms_p50`, `latency_p95_ms` ← `eos_to_final_ms_p95`, `quality.wer` ← `wer`. A descriptor
+whose `performance`/`quality` disagree with its baseline entry is invalid. A later spec version may
+drop the two objects.
+
+A task without a KPI profile keeps ADR-016 as it is: one `quality.metric`/`value`, written by hand.
+
+== The KPI profile of `asr/v1`
+
+Baseline condition: `pipeline`, on the target device, with a voice activity detector and the rest of
+the host's pipeline running, the audio paced in real time, at least 200 utterances of the use case
+the cartridge is offered for.
+
+[cols="2,1,1,5,1"]
+|===
+| KPI | Unit | Better | Definition | Level
+
+| `wer` | ratio | lower | Word errors (substitutions + deletions + insertions) over all reference words
+of the dataset, after the dataset's own text normalisation, which `dataset_digest` pins. Not a mean of
+per-utterance rates. | required
+| `exact_match` | ratio | higher | Utterances whose normalised transcript equals the reference, over
+all utterances. | recommended
+| `empty_rate` | ratio | lower | Utterances with an empty final transcript, over all utterances. |
+recommended
+| `stream_rtf` | ratio | lower | Per utterance: time spent inside the cartridge's calls while the
+audio streams in, over the audio's duration; the median over utterances. Defined only with paced
+audio (`pipeline`, or `device` with a paced harness). Above 1 the cartridge falls behind a
+microphone. | required for `io.mode: streaming`
+| `batch_rtf` | ratio | lower | Per utterance: all time spent inside the cartridge, final flush
+included, over the audio's duration, the audio fed as fast as the cartridge takes it; the median.
+Condition `device`. | recommended
+| `eos_to_final_ms_p50`, `eos_to_final_ms_p95` | ms | lower | From the end of speech (the host's
+endpoint event, or the call that ends the input) to the final transcript returned. Nearest-rank
+percentiles over utterances. What the user waits for after speaking. | required
+| `first_partial_ms_p50` | ms | lower | From the first audio sample of an utterance to the first
+non-empty partial. Absent for a cartridge without partials. | recommended for streaming
+| `load_ms` | ms | lower | From opening the pack to the first audio accepted; the measurement states
+cold or warm file cache in `methodology`. | recommended
+| `peak_rss_mb` | mb | lower | Highest resident memory of the process during the run minus that of
+the same process without the cartridge loaded. | recommended
+|===
+
+Notes that belong to the profile:
+
+* *Number words.* A recogniser may write "ten" where the references have "10". The profile does not
+  hide this in the metric: `wer` is computed with the dataset's normalisation, and the cartridge
+  states its transcript form in `attributes.transcript` (`numbers: "words" | "digits"`,
+  `punctuation`, `casing`), so a host knows what it has to map. A second WER under another
+  normalisation is a second dataset version, not a second KPI.
+* *The end of speech.* `eos_to_final_ms_*` includes whatever the cartridge does after the input
+  ends. A model that decodes in fixed steps pays one step here for every utterance shorter than a
+  step; that is the cartridge's property and the KPI is meant to show it.
+* *Paced audio.* `stream_rtf` and `batch_rtf` are different KPIs because they answer different
+  questions (does it keep up; how much compute does it need) and differ by tens of percent on one
+  device.
+* *What else runs on the device.* Under `pipeline` the result depends on the load the host puts on
+  the device next to the cartridge (video playback, other models). `methodology` states it, and a
+  comparison holds only between runs with the same load.
+
+=== Worked example: two recognisers, one device, one dataset
+
+Both entries are `capability: asr`, `condition: pipeline`, same device class, same dataset, same
+host build. The values are illustrative.
+
+[cols="3,2,2"]
+|===
+| KPI | Recogniser A (transducer, CPU) | Recogniser B (encoder-decoder, NPU)
+
+| `wer` | 0.18 | 0.14
+| `exact_match` | 0.59 | 0.71
+| `empty_rate` | 0.01 | 0.01
+| `stream_rtf` | 0.61 | 0.22
+| `eos_to_final_ms_p50` | 1500 | 300
+| `eos_to_final_ms_p95` | 3500 | 600
+| `first_partial_ms_p50` | 3600 | 1400
+| `load_ms`, `peak_rss_mb` | unmeasured | unmeasured
+|===
+
+A's descriptor carries a second entry, `condition: device`, with `batch_rtf` 0.86 and `load_ms`
+15000, which today could only be prose in `methodology`. A second flavor of A that has not been
+measured carries a baseline entry with every required KPI under `unmeasured`.
+
+== Consequences
+
+* What an ASR cartridge must report is in the spec, next to the ASR profile. A blueprint author sees
+  it; the materializer refuses a profile whose baseline misses a required KPI without saying so.
+* Comparison tools read `kpis.json` instead of keeping their own field table: the comparison columns
+  of a task are the KPIs of its profile, the ranking direction is `better`. A tool that records runs
+  writes the same names, so a descriptor value and a run record are equal by key, not by a mapping
+  in code.
+* A cartridge with two capabilities appears in both comparisons.
+* Benchmarks keep a place of their own (`device`, `host`) and can no longer be mistaken for the
+  baseline.
+* A new task needs a KPI profile before its cartridges can be compared. Until then a cartridge states
+  `quality.metric`/`value` (ADR-016), and is listed, not ranked.
+* The schema change is not additive in one place: `flavors` items and `performance` forbid further
+  properties, so `measurements` has to be added to both the root and the flavor item. `spec_version`
+  gains `0.5`. Existing descriptors stay valid; they get `capabilities` and `measurements` at their
+  next measurement or release.
+* Affected besides the descriptor schema: `ctg-conform`, the blueprint materializer (profile
+  `measurements`, descriptor resolver) and the published descriptors.
+
+== Open points
+
+. Whether `pipeline` needs the host named as part of comparability (two applications with different
+  pipelines on one device), or device class and dataset are enough.
+. The minimum size of a baseline dataset (200 utterances above is a proposal), and whether a
+  baseline may be `unmeasured` in full for a released cartridge.
+. Whether an entry should pin more of the run than `cartridge_version` and `dataset_digest` (runtime
+  version, host build, a run identifier), and where a history of runs lives.
+. KPI profiles for `llm/v1` (time to first token, decode time per token, prefill rate; ADR-011),
+  `yolo/v1`, `classification/v1` and voice activity detection.
+. Whether storage on the device (pack size per flavor) is a KPI or is read from the manifest.
