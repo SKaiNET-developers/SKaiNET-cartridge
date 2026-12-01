@@ -1,0 +1,101 @@
+= ADR-021 — `measured_with`: a measurement is pinned to the cartridge version and runtime that produced it
+
+*Status:* proposed (2026-12-01). Extends the descriptor only (`measured_with` on `performance` and
+`quality`, `performance.latency_scope`); no ABI, manifest or threat-model change. Additive and
+optional: every descriptor valid before stays valid, so `spec_version` is unchanged.
+
+== Context
+
+`performance` and `quality` say _where_ a number was measured (`measured_on`) and _how_
+(`methodology`), but not _what_ was measured.
+
+* *The version moves, the number does not.* The descriptor's `version` changes with every release.
+  Its numbers are often older: a descriptor at its tenth patch release may carry a real-time factor
+  measured on the first, and nothing in the file tells a reader so.
+* *The runtime underneath matters as much as the cartridge.* The same recogniser, unchanged, has
+  measured a median word error rate of 13 % on one version of its runtime and 0 % on a later one,
+  after a runtime bug fix. A number that does not name the runtime version cannot be compared with a
+  later one.
+* *`measured_on` is one free-text string.* It mixes the device, the date and sometimes the host
+  application. A tool cannot tell from it whether two numbers come from the same device class, the
+  same dataset or the same run.
+* *A latency has no stated span.* `latency_p50_ms` in one descriptor is a single graph call in a
+  microbenchmark; in another it is the wait from the end of speech to the final transcript inside a
+  host application. The field name is the same.
+
+A number without its versions cannot be compared, checked for regressions, or trusted after a
+version bump.
+
+== Decision
+
+=== `measured_with`
+
+An optional object `measured_with` (`$defs/measurementPin`) on `performance` and on `quality`, and
+therefore on every flavor's (ADR-014):
+
+[cols="1,3"]
+|===
+| `cartridge_version` | Required. The cartridge version that was measured. It may be older than the
+descriptor's `version`.
+| `run` | Required. `id`: an identifier under which the raw results of the run can be found; `date`;
+optionally the `harness` that produced them.
+| `runtime` | The versions of the libraries underneath the cartridge during the run, by library name.
+An open map; it records what was resolved, not what was declared.
+| `host` | `name`, `version`, `commit` of the host application, when the number was measured inside
+one.
+| `device` | The device class the run used.
+| `dataset` | `id` and `version` (required when present), `subset`, `size`, `digest`.
+|===
+
+[source,json]
+----
+"performance": {
+  "rtf": 0.25,
+  "latency_p50_ms": 320,
+  "latency_p95_ms": 650,
+  "latency_scope": "end of speech → final transcript, in a host application",
+  "measured_on": "32-bit Android device, 4 cores, in a host application, 2026-12-01",
+  "measured_with": {
+    "cartridge_version": "1.2.0",
+    "runtime": { "skainet_transformers": "0.63.1", "iree": "3.11.0" },
+    "device": "32-bit Android device, 4 cores",
+    "dataset": { "id": "commands-de", "version": "1.0.0", "size": 400, "digest": "sha256:…" },
+    "run": { "id": "2f6c1d0e", "date": "2026-12-01", "harness": "…" }
+  }
+}
+----
+
+`quality.measured_with` has the same shape. When `quality` carries none and `performance` does, the
+pin of `performance` covers both blocks: one run produced both. A descriptor whose quality comes
+from another run states its own pin on `quality`.
+
+`measured_on` and `methodology` stay as they are. `measured_on` remains required on `performance`:
+it is the sentence a person reads, `measured_with` is what a tool compares.
+
+=== `performance.latency_scope`
+
+An optional string that says what `latency_p50_ms` and `latency_p95_ms` span, from which event to
+which. It is free text until a task profile defines its latencies by name.
+
+== Consequences
+
+* A descriptor whose `measured_with.cartridge_version` differs from its own `version` is carrying an
+  older measurement forward. Tools must show that, not hide it.
+* The descriptor carries the latest pinned summary, one per block. The history of runs lives
+  wherever the raw results are kept; `run.id` is the join key between the two.
+* Two numbers are comparable when their pins agree on `device` and on the dataset (`digest` when
+  present, else `id` and `version`). Tools that rank cartridges should rank only such pairs.
+* `device` and `host` follow the `measured_on` rule: internal names stay out of public descriptors
+  and out of any external rendering.
+* A pin does not prove the number. It makes the claim checkable by someone who has the run's
+  results; signing or attesting a measurement is out of scope here.
+* Conformance tooling (`ctg-conform`) should warn on a `performance` or measured `quality` block
+  without `measured_with`, and may make that an error by policy.
+* If task KPI profiles (ADR-020, proposed) are accepted, a measurement entry there carries the same
+  pin, and `latency_scope` is replaced by the KPI's definition. This ADR does not depend on that.
+
+== Open points
+
+. Whether `runtime` keys should come from a registry of library names, so that two descriptors
+  spell the same library the same way.
+. Whether `measured_with` becomes required for a released cartridge in a later spec version.
