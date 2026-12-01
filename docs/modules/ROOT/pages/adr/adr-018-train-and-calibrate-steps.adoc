@@ -1,8 +1,8 @@
 = ADR-018 — `train` and `calibrate` recipe steps: a blueprint may fit parameters to declared data
 
-*Status:* proposed (2026-11-13, spec v0.4). Extends the blueprint only (two more values of
+*Status:* accepted (2026-11-13; released in spec v0.5). Extends the blueprint only (two more values of
 `steps[].kind`); no descriptor, manifest, ABI or threat-model change. Additive: every blueprint
-valid before stays valid, so `spec_version` is unchanged. Resolves the first half of OQ-B1
+valid before stays valid. Resolves the first half of OQ-B1
 (ADR-015): the step vocabulary is extended by spec revision. +
 *Context:* Every step kind of ADR-015 transforms something that already exists: published
 weights are fetched, converted, quantized, exported, compiled. That covers a recipe whose model

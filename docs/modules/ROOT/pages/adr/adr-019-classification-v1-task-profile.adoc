@@ -1,6 +1,6 @@
 = ADR-019 — `classification/v1` task profile: logits out; label set and calibration are pack artifacts
 
-*Status:* proposed (2026-11-13, spec v0.4). Descriptor conventions and two pack artifacts; no
+*Status:* accepted (2026-11-13; released in spec v0.5). Descriptor conventions and two pack artifacts; no
 schema, ABI or manifest change. No profile code yet — this records the contract the first
 classification packs are built to, as ADR-017 did for `yolo/v1`. +
 *Context:* `task: "classification"` has been an example value since v0.1, and ADR-016 gave a

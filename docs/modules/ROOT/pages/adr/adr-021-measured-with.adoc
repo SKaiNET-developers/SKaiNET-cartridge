@@ -1,8 +1,8 @@
 = ADR-021 — `measured_with`: a measurement is pinned to the cartridge version and runtime that produced it
 
-*Status:* proposed (2026-12-01). Extends the descriptor only (`measured_with` on `performance` and
+*Status:* accepted (2026-12-01; released in spec v0.5). Extends the descriptor only (`measured_with` on `performance` and
 `quality`, `performance.latency_scope`); no ABI, manifest or threat-model change. Additive and
-optional: every descriptor valid before stays valid, so `spec_version` is unchanged.
+optional: every descriptor valid before stays valid.
 
 == Context
 

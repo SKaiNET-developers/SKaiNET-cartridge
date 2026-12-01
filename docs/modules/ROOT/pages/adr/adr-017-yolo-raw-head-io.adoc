@@ -1,6 +1,6 @@
 = ADR-017 — `yolo/v1` cartridges are raw-head tensor functions; decode constants ride in descriptor `attributes`
 
-*Status:* proposed (2026-10-21, spec v0.4). Worked-case follow-up to ADR-008 (`yolo/v1`) and
+*Status:* accepted (2026-10-21; released in spec v0.5). Worked-case follow-up to ADR-008 (`yolo/v1`) and
 ADR-015 (blueprints); records the OQ10/ADR-004 composition of the first restricted-weights
 cartridge. +
 *Context:* The first `yolo/v1` cartridges now exist: the `detection-yolov8-iree` blueprint

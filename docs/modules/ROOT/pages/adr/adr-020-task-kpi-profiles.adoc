@@ -1,6 +1,6 @@
 = ADR-020 — Task KPI profiles: a cartridge carries the baseline KPIs of each capability it covers
 
-*Status:* proposed (2026-12-01, for spec v0.5). Extends the descriptor (`capabilities`,
+*Status:* proposed (2026-12-01, for spec v0.6). Extends the descriptor (`capabilities`,
 `measurements`) and adds one machine-readable file per task profile. No ABI, manifest or
 threat-model change. This ADR records the decision; the schema change and the first `kpis.json`
 follow in their own pull request.
@@ -206,7 +206,7 @@ measured carries a baseline entry with every required KPI under `unmeasured`.
   `quality.metric`/`value` (ADR-016), and is listed, not ranked.
 * The schema change is not additive in one place: `flavors` items and `performance` forbid further
   properties, so `measurements` has to be added to both the root and the flavor item. `spec_version`
-  gains `0.5`. Existing descriptors stay valid; they get `capabilities` and `measurements` at their
+  gains `0.6`. Existing descriptors stay valid; they get `capabilities` and `measurements` at their
   next measurement or release.
 * Affected besides the descriptor schema: `ctg-conform`, the blueprint materializer (profile
   `measurements`, descriptor resolver) and the published descriptors.

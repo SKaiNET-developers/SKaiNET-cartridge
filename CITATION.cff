@@ -13,8 +13,8 @@ authors:
     orcid: https://orcid.org/0009-0006-7981-4075
   - name: SKaiNET-developers contributors
     website: https://github.com/SKaiNET-developers
-version: "0.4"
-date-released: "2026-10-05"
+version: "0.5"
+date-released: "2026-12-01"
 license: MIT
 repository-code: https://github.com/SKaiNET-developers/SKaiNET-cartridge
 url: https://skainet-developers.github.io/SKaiNET-cartridge/
@@ -42,14 +42,14 @@ preferred-citation:
     - name: SKaiNET-developers contributors
       website: https://github.com/SKaiNET-developers
   year: 2026
-  version: "0.4"
+  version: "0.5"
   doi: 10.5281/zenodo.23165734
   institution:
     name: SKaiNET-developers
   url: https://skainet-developers.github.io/SKaiNET-cartridge/
   repository-code: https://github.com/SKaiNET-developers/SKaiNET-cartridge
   license: MIT
-  notes: Specification v0.4, Runtime ABI v0.1. Normative draft.
+  notes: Specification v0.5, Runtime ABI v0.1. Normative draft.
 keywords:
   - machine-learning deployment
   - model packaging
