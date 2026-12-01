@@ -277,7 +277,8 @@ modality, task  : audio/asr, image/detection, …
 io              : input/output tensor or stream contract — not application terms
 target          : hardware + ABI (+ accelerator) the cartridge runs on
 performance     : measured, not promised — rtf, latency, measured_on, methodology (a pointer
-                  to the workload/benchmark definition that produced the number)
+                  to the workload/benchmark definition that produced the number); optionally
+                  measured_with, the versions, dataset and run behind the number (ADR-021)
 quality         : task-level quality, measured — for asr: WER + dataset + harness refs;
                   for other tasks: metric + value + dataset (ADR-016).
                   MANDATORY for task: asr. Without it, fallback tolerance (OQ9) and
