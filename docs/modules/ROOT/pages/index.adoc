@@ -727,6 +727,17 @@ be promoted the same way.
 [#changelog]
 == Changelog
 
+*v0.5 (2026-12-01)* — *measured numbers that can be compared.* The descriptor's `quality` names
+its metric (`metric`/`value`, ADR-016), so every task can state measured quality, not only `asr`.
+`performance` and `quality` gain an optional `measured_with` (ADR-021): the cartridge version, the
+runtime versions underneath, the device class, the dataset and the run a number came from; and
+`performance.latency_scope` says what a latency spans. Blueprints gain the step kinds `train` and
+`calibrate` (ADR-018) and per-target `descriptor_overrides`. Two task conventions are recorded:
+`yolo/v1` cartridges as raw-head tensor functions (ADR-017) and the `classification/v1` task
+profile (ADR-019). All of it is additive: every 0.4 descriptor, blueprint and profile validates
+unchanged, and `spec_version` accepts `0.5` next to the earlier values. Not in this version:
+task KPI profiles (ADR-020, proposed for v0.6).
+
 *v0.4 (2026-09-20)* — *blueprints* (SKEEP-007, ADR-015, xref:blueprints.adoc[]): the open,
 weight-free recipe a cartridge is built from — sources pinned by revision and digest with a
 license and a redistribution class, a pinned toolchain, targets, flavors, declared inputs, steps

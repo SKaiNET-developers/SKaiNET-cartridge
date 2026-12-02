@@ -1,8 +1,7 @@
 = ADR-016 — `quality` names its metric: measured quality for every task, not only asr
 
-*Status:* proposed (2026-10-21). Extends the descriptor only (`quality.metric`, `quality.value`, one more `oneOf`
-branch); no ABI, manifest or threat-model change. Additive: every descriptor valid before stays valid, so
-`spec_version` is unchanged. +
+*Status:* accepted (2026-10-21; released in spec v0.5). Extends the descriptor only (`quality.metric`, `quality.value`, one more `oneOf`
+branch); no ABI, manifest or threat-model change. Additive: every descriptor valid before stays valid. +
 *Context:* `quality` was designed around speech recognition. Its `oneOf` admits exactly two shapes —
 `wer + dataset + measured_on`, or `unmeasured + harness` — so a cartridge of any other task can only record its
 quality by misusing `wer` or by claiming `unmeasured: true`. Both are false statements in a document whose whole

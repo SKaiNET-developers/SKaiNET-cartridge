@@ -8,8 +8,8 @@
   "required": ["spec_version", "id", "version", "family", "modality", "task", "io", "target", "performance", "execution_mode", "license"],
   "properties": {
     "spec_version": {
-      "enum": ["0.3", "0.4"],
-      "description": "The cartridge-spec version this descriptor conforms to. The descriptor shape is unchanged between 0.3 and 0.4 (v0.4 adds blueprints and optional manifest provenance), so both are valid."
+      "enum": ["0.3", "0.4", "0.5"],
+      "description": "The cartridge-spec version this descriptor conforms to. The descriptor shape is unchanged between 0.3 and 0.4 (v0.4 adds blueprints and optional manifest provenance). v0.5 adds optional fields only (quality.metric/value, measured_with, performance.latency_scope), so a 0.3 or 0.4 descriptor stays valid; a descriptor that uses one of those fields should declare 0.5."
     },
     "execution_mode": {
       "type": "string",

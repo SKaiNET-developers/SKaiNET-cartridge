@@ -16,10 +16,10 @@ app-specific (often closed) glue.
 
 Start with the [MANIFESTO](MANIFESTO.md) (the short front door), then the spec.
 
-> **Project status — normative draft.** Spec v0.4, ABI v0.1. Every section carries a maturity
+> **Project status — normative draft.** Spec v0.5, ABI v0.1. Every section carries a maturity
 > tag (*working* / *drafted* / *direction*). Expect the drafted parts to change through ADRs.
 
-## The spec (v0.4)
+## The spec (v0.5)
 
 Rendered documentation: **https://skainet-developers.github.io/SKaiNET-cartridge/**
 
@@ -97,7 +97,7 @@ from it). Ready-to-paste BibTeX:
   title        = {{SKaiNET} Cartridge Specification},
   year         = {2026},
   doi          = {10.5281/zenodo.23165734},
-  note         = {Specification v0.4, Runtime ABI v0.1. MIT License},
+  note         = {Specification v0.5, Runtime ABI v0.1. MIT License},
   howpublished = {\url{https://github.com/SKaiNET-developers/SKaiNET-cartridge}}
 }
 ```
