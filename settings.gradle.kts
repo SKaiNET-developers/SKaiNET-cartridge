@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 rootProject.name = "SKaiNET-cartridge"
 
 include(":cartridge-task-profiles")
+include(":cartridge-spec-schemas")
