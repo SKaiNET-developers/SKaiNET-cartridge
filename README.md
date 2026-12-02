@@ -52,9 +52,32 @@ python3 verify_manifest.py asr-whisper-tiny-npu.manifest.json \
     publisher-2026-09=demo-keys/publisher.pub
 ```
 
+## Schemas as a Maven artifact
+
+The JSON Schemas of each released spec version are published to Maven Central, so a cartridge
+repository or a tool validates against the released schema without copying files:
+
+```kotlin
+testImplementation("sk.ainet.cartridge:cartridge-spec-schemas:0.5.0")
+```
+
+The artifact holds resources only. The first two numbers of its version are the spec version, and
+the schemas sit under that version on the classpath:
+
+```
+sk/ainet/cartridge/spec/0.5/cartridge-descriptor.schema.json
+sk/ainet/cartridge/spec/0.5/cartridge-manifest.schema.json
+sk/ainet/cartridge/spec/0.5/cartridge-blueprint.schema.json
+sk/ainet/cartridge/spec/0.5/materialization-profile.schema.json
+```
+
+Validate a descriptor against the schema of the `spec_version` it declares.
+
 ## Code
 
 - [`cartridge-abi/`](cartridge-abi/) — the ABI header (C, FFI-clean)
+- [`cartridge-spec-schemas/`](cartridge-spec-schemas/) — packages the schemas above as the Maven
+  artifact; a version tag push (`0.5.0`) publishes it
 - [`cartridge-task-profiles/`](cartridge-task-profiles/) — Kotlin Multiplatform module with the
   public task profiles: `asr/v1` (Flow-based core + callback bridge) and `yolo/v1`
   (single-shot), package `sk.ainet.cartridge.profile`

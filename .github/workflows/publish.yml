@@ -1,0 +1,87 @@
+name: release
+
+# A version tag push (0.5.0) publishes the spec schemas to Maven Central:
+#
+#   sk.ainet.cartridge:cartridge-spec-schemas   — the JSON Schemas of that spec version
+#
+# The version is VERSION_NAME from gradle.properties; its first two numbers are the spec version.
+# Spec tags (v0.5) mark the spec text and publish nothing.
+#
+# "Run workflow" (workflow_dispatch) on any branch is a DRY RUN (job `dry-run`): the same build,
+# but it ends in an unsigned `publishToMavenLocal` on the runner. The dry run is its own job and
+# references no secret: neither the Maven Central credentials nor the release signing key can
+# reach a build started by hand from any branch. Run it on the release branch before tagging.
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Release build and publish
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    # The only job that reads the release secrets. To gate it, protect the `release` environment
+    # in the repository settings (required reviewers, a tag rule) and move the four secrets into it.
+    environment: release
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: 25
+      - name: Validate release configuration
+        run: |
+          set -euo pipefail
+          if ! grep -Eq '^[[:space:]]*signAllPublications[[:space:]]*=[[:space:]]*true[[:space:]]*$' gradle.properties; then
+            echo "signAllPublications must be set to true in gradle.properties to publish." >&2
+            exit 1
+          fi
+          VERSION="$(grep -E '^VERSION_NAME=' gradle.properties | cut -d= -f2)"
+          if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match VERSION_NAME=$VERSION." >&2
+            exit 1
+          fi
+
+      - name: Publish to MavenCentral
+        run: >
+          ./gradlew --no-daemon :cartridge-spec-schemas:check :cartridge-spec-schemas:publish
+          --no-configuration-cache --stacktrace
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_PRIVATE_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+
+  dry-run:
+    name: Dry run (no secrets, no upload)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: 25
+
+      # Unsigned: no key exists in this run, and Maven Local needs no signature.
+      - name: Dry run — publish to Maven Local (no upload)
+        run: >
+          ./gradlew --no-daemon :cartridge-spec-schemas:check :cartridge-spec-schemas:publishToMavenLocal
+          --no-configuration-cache --stacktrace
+          -PRELEASE_SIGNING_ENABLED=false -PsignAllPublications=false
+
+      # Gradle's --dry-run builds the tag's real task graph without executing anything.
+      - name: Dry run — resolve the MavenCentral task graph (no upload)
+        run: >
+          ./gradlew --no-daemon :cartridge-spec-schemas:publish
+          --dry-run --no-configuration-cache --stacktrace
