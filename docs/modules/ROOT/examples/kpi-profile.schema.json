@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skainet-developers.github.io/SKaiNET-cartridge/schema/kpi-profile.schema.json",
+  "title": "SKaiNET cartridge KPI profile",
+  "description": "ADR-020: the KPIs of one task profile, published with the spec as <task>/<version>/kpis.json. A descriptor's `measurements` entries of that task profile may state only these KPIs, under the conditions listed here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_profile",
+    "task",
+    "baseline",
+    "kpis"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "task_profile": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+/v[0-9]+$",
+      "description": "The task profile these KPIs belong to (ADR-005), for example asr/v1."
+    },
+    "task": {
+      "type": "string",
+      "description": "The descriptor `task` the profile serves."
+    },
+    "description": {
+      "type": "string"
+    },
+    "baseline": {
+      "type": "object",
+      "description": "The one condition under which cartridges of this task are compared.",
+      "additionalProperties": false,
+      "required": [
+        "condition",
+        "description"
+      ],
+      "properties": {
+        "condition": {
+          "enum": [
+            "pipeline",
+            "device",
+            "host"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "description": "What has to hold during a baseline run, beyond the condition's general meaning."
+        },
+        "sample_unit": {
+          "type": "string",
+          "description": "What one sample of the dataset is, for example utterance or image."
+        },
+        "recommended_min_samples": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "A baseline run on fewer samples is valid; tools mark it."
+        }
+      }
+    },
+    "kpis": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "unit",
+          "better",
+          "level",
+          "conditions",
+          "definition"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "The key used in descriptors, measurement records and tools. Lower snake case, the unit as suffix (_ms, _mb); ratios carry no suffix."
+          },
+          "unit": {
+            "enum": [
+              "ratio",
+              "ms",
+              "mb",
+              "count",
+              "tokens_per_s"
+            ],
+            "description": "ratio: a fraction, 0.14 and not 14."
+          },
+          "better": {
+            "enum": [
+              "lower",
+              "higher"
+            ],
+            "description": "The direction a comparison ranks by."
+          },
+          "level": {
+            "enum": [
+              "required",
+              "recommended",
+              "optional"
+            ],
+            "description": "required: a baseline entry states the KPI or lists it under `unmeasured`."
+          },
+          "level_when": {
+            "type": "object",
+            "description": "The level holds only for cartridges that match; for the others the KPI is optional.",
+            "additionalProperties": false,
+            "properties": {
+              "io_mode": {
+                "enum": [
+                  "batch",
+                  "streaming"
+                ],
+                "description": "The descriptor's io.mode."
+              }
+            }
+          },
+          "conditions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "pipeline",
+                "device",
+                "host"
+              ]
+            },
+            "description": "The measurement conditions under which the KPI is defined."
+          },
+          "definition": {
+            "type": "string",
+            "description": "From which event to which, over what, with which statistic. Normative."
+          }
+        }
+      }
+    },
+    "projection": {
+      "type": "object",
+      "description": "Which KPI of the first capability's baseline entry each legacy field of `performance` and `quality` is derived from.",
+      "propertyNames": {
+        "pattern": "^(performance|quality)\\.[a-z0-9_]+$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

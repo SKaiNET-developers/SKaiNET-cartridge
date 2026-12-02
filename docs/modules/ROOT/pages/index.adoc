@@ -727,6 +727,13 @@ be promoted the same way.
 [#changelog]
 == Changelog
 
+*v0.6 (in preparation, not released)* — *KPI profiles per task* (ADR-020). A descriptor gains
+`capabilities` and `measurements`: per task profile and measurement condition (`pipeline`,
+`device`, `host`), the KPIs that task's KPI profile defines, each entry pinned to its run with
+`measured_with`. The first KPI profile is `asr/v1` (`kpis.json`, schema `kpi-profile.schema.json`).
+A baseline entry states every required KPI or lists it as `unmeasured`. Both fields are optional,
+so every 0.5 descriptor validates unchanged.
+
 *v0.5 (2026-12-01)* — *measured numbers that can be compared.* The descriptor's `quality` names
 its metric (`metric`/`value`, ADR-016), so every task can state measured quality, not only `asr`.
 `performance` and `quality` gain an optional `measured_with` (ADR-021): the cartridge version, the

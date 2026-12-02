@@ -1,9 +1,11 @@
 = ADR-020 — Task KPI profiles: a cartridge carries the baseline KPIs of each capability it covers
 
-*Status:* proposed (2026-12-01, for spec v0.6). Extends the descriptor (`capabilities`,
-`measurements`) and adds one machine-readable file per task profile. No ABI, manifest or
-threat-model change. This ADR records the decision; the schema change and the first `kpis.json`
-follow in their own pull request.
+*Status:* proposed (2026-12-01, for spec v0.6; schema and first KPI profile added 2026-12-02).
+Extends the descriptor (`capabilities`, `measurements`) and adds one machine-readable file per task
+profile. No ABI, manifest or threat-model change. The descriptor schema carries the structure,
+`cartridge-task-profiles/kpis/asr/v1/kpis.json` is the first KPI profile, and
+`kpi-profile.schema.json` is the schema of such a file. The ADR is accepted with the release of
+v0.6.
 
 == Context
 
@@ -54,6 +56,8 @@ that task. Per KPI:
 | `definition` | From which event to which, over what, with which statistic. Normative.
 | `conditions` | The measurement conditions under which the KPI is defined (below).
 | `level` | `required` for the baseline, `recommended`, or `optional`.
+| `level_when` | Optional. The level holds only for cartridges that match (`io_mode`: `streaming`
+or `batch`); for the others the KPI is optional.
 |===
 
 The profile also defines the task's *baseline condition*: the one condition under which cartridges of
@@ -66,19 +70,25 @@ A descriptor identity (the base and every flavor, ADR-014) carries a list `measu
 [source,json]
 ----
 {
-  "capability": "asr",
+  "task_profile": "asr/v1",
   "condition": "pipeline",
   "kpis": { "wer": 0.18, "stream_rtf": 0.61, "eos_to_final_ms_p50": 1500, "eos_to_final_ms_p95": 3500 },
   "unmeasured": ["peak_rss_mb"],
-  "cartridge_version": "0.1.1",
-  "dataset": "commands-de-v1",
-  "dataset_digest": "sha256:…",
-  "harness": "…",
   "measured_on": "32-bit Android device, 4 cores, in a host application, 2026-12-01",
-  "methodology": "a few hundred spoken commands played into the application; …"
+  "methodology": "a few hundred spoken commands played into the application; …",
+  "measured_with": {
+    "cartridge_version": "0.1.1",
+    "host": { "name": "…", "version": "…" },
+    "device": "32-bit Android device, 4 cores",
+    "dataset": { "id": "commands-de", "version": "1.0.0", "size": 444, "digest": "sha256:…" },
+    "run": { "id": "…", "date": "2026-12-01", "harness": "…" }
+  }
 }
 ----
 
+* `task_profile` names the task profile whose KPI profile defines the names in `kpis`. One of the
+  descriptor's `capabilities` names the same profile. The entry carries it itself, so that an entry
+  can be validated without the rest of the descriptor.
 * `condition` is one of three values, the same for every task:
 ** `pipeline`: on the target device, inside a host application's pipeline, with the other stages of
    that pipeline running and input arriving at its natural pace. This is what a user gets.
@@ -89,10 +99,12 @@ A descriptor identity (the base and every flavor, ADR-014) carries a list `measu
 * `unmeasured` lists KPIs that were not measured under this condition. For the baseline entry every
   `required` KPI is either in `kpis` or in `unmeasured`: absent without a statement is an error, the rule
   `quality` already follows for `task: asr` (a WER or an explicit `unmeasured`).
-* `dataset`, `dataset_digest`, `harness`, `measured_on` and `methodology` have the meaning they have
-  in `quality` and `performance` today, and belong to the entry. `cartridge_version` names the version
-  that was measured. All KPIs of one entry come from one run.
-* At most one entry per `capability` and `condition`. The latest measurement replaces the earlier
+* `measured_with` is the run pin of ADR-021, unchanged: the cartridge version that was measured, the
+  runtime versions, the host application, the device class, the dataset with its digest, and the run.
+  An entry that states at least one number carries it, together with `measured_on`; an entry whose
+  KPIs are all `unmeasured` needs neither. `methodology` has the meaning it has in `performance`.
+  All KPIs of one entry come from one run.
+* At most one entry per `task_profile` and `condition`. The latest measurement replaces the earlier
   one; a history of runs is not the descriptor's job.
 
 === 3. `capabilities`: what a cartridge can be compared on
@@ -102,8 +114,10 @@ optionally the `entry` point that serves it. The top-level `task` stays and name
 capability, so a host that does not know the list still resolves the cartridge.
 
 A cartridge is comparable with another on a capability when both list it and both carry that
-capability's baseline entry. Tools compare two baseline entries only when the device class in
-`measured_on` and the `dataset_digest` are equal; otherwise they show both and say what differs.
+capability's baseline entry. Tools rank two baseline entries against each other only when
+`measured_with.device` and `measured_with.dataset.digest` are equal; otherwise they show both and
+say what differs. A different host application does not prevent the ranking, and tools show it next
+to the numbers (see <<decisions>>).
 
 === 4. `performance` and `quality` become a projection
 
@@ -116,11 +130,27 @@ drop the two objects.
 
 A task without a KPI profile keeps ADR-016 as it is: one `quality.metric`/`value`, written by hand.
 
+=== 5. Where each rule is checked
+
+A plain JSON Schema validator, with the descriptor schema alone, rejects: a KPI name the profile
+does not define, a KPI under a condition it is not defined for, a baseline entry that neither
+states nor lists as `unmeasured` a required KPI, and a measured number without its run pin. For
+that the descriptor schema repeats the names, conditions and required KPIs of each KPI profile
+(`$defs/asrV1Measurement`); the definitions stay in `kpis.json`, and a test in the spec repository
+keeps the two in step. A cartridge repository that validates its descriptor against the released
+schema therefore gets these checks without further tooling.
+
+`ctg-conform` and the materializer check what a schema cannot express: at most one entry per task
+profile and condition, a KPI not both measured and listed as `unmeasured`, the first capability
+naming the top-level `task`, every entry's task profile being one of the capabilities, and
+`performance`/`quality` agreeing with the baseline entry.
+
 == The KPI profile of `asr/v1`
 
 Baseline condition: `pipeline`, on the target device, with a voice activity detector and the rest of
-the host's pipeline running, the audio paced in real time, at least 200 utterances of the use case
-the cartridge is offered for.
+the host's pipeline running, the audio paced in real time, on utterances of the use case the
+cartridge is offered for. 200 utterances or more are recommended; a run on fewer is valid, and tools
+mark it.
 
 [cols="2,1,1,5,1"]
 |===
@@ -211,14 +241,25 @@ measured carries a baseline entry with every required KPI under `unmeasured`.
 * Affected besides the descriptor schema: `ctg-conform`, the blueprint materializer (profile
   `measurements`, descriptor resolver) and the published descriptors.
 
+[#decisions]
+== Decisions on the first open points (2026-12-02)
+
+. *The host application is recorded, not required to match.* Under `pipeline` the device class and
+  the dataset digest decide whether two entries are ranked against each other. The host is named in
+  `measured_with.host`, and a tool shows when two entries come from different hosts. Requiring the
+  same host would leave nothing comparable across products, which is the comparison a cartridge
+  exists for.
+. *The baseline dataset has a recommended size, not a minimum.* The KPI profile states it
+  (`baseline.recommended_min_samples`, 200 for `asr/v1`). A released cartridge may carry a baseline
+  entry with every required KPI under `unmeasured`: it is listed, not ranked. A missing statement
+  stays an error.
+. *An entry pins its run with `measured_with`* (ADR-021) instead of fields of its own. The history
+  of runs lives where `run.id` points, not in the descriptor.
+. *Pack size is not a KPI.* It follows from the manifest's artifact sizes and is read there.
+
 == Open points
 
-. Whether `pipeline` needs the host named as part of comparability (two applications with different
-  pipelines on one device), or device class and dataset are enough.
-. The minimum size of a baseline dataset (200 utterances above is a proposal), and whether a
-  baseline may be `unmeasured` in full for a released cartridge.
-. Whether an entry should pin more of the run than `cartridge_version` and `dataset_digest` (runtime
-  version, host build, a run identifier), and where a history of runs lives.
 . KPI profiles for `llm/v1` (time to first token, decode time per token, prefill rate; ADR-011),
   `yolo/v1`, `classification/v1` and voice activity detection.
-. Whether storage on the device (pack size per flavor) is a KPI or is read from the manifest.
+. A second version of a task profile with different KPIs (`asr/v2`): the schema rules are keyed on
+  the task profile, so both can be stated; whether a tool compares across the two is undecided.
