@@ -727,7 +727,7 @@ be promoted the same way.
 [#changelog]
 == Changelog
 
-*v0.6 (in preparation, not released)* — *KPI profiles per task* (ADR-020). A descriptor gains
+*v0.6 (2026-12-02)* — *KPI profiles per task* (ADR-020). A descriptor gains
 `capabilities` and `measurements`: per task profile and measurement condition (`pipeline`,
 `device`, `host`), the KPIs that task's KPI profile defines, each entry pinned to its run with
 `measured_with`. The first KPI profile is `asr/v1` (`kpis.json`, schema `kpi-profile.schema.json`).

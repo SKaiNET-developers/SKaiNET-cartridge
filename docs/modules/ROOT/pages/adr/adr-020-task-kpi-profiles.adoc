@@ -1,11 +1,10 @@
 = ADR-020 — Task KPI profiles: a cartridge carries the baseline KPIs of each capability it covers
 
-*Status:* proposed (2026-12-01, for spec v0.6; schema and first KPI profile added 2026-12-02).
+*Status:* accepted (2026-12-02, spec v0.6; proposed 2026-12-01).
 Extends the descriptor (`capabilities`, `measurements`) and adds one machine-readable file per task
 profile. No ABI, manifest or threat-model change. The descriptor schema carries the structure,
 `cartridge-task-profiles/kpis/asr/v1/kpis.json` is the first KPI profile, and
-`kpi-profile.schema.json` is the schema of such a file. The ADR is accepted with the release of
-v0.6.
+`kpi-profile.schema.json` is the schema of such a file.
 
 == Context
 
