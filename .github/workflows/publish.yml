@@ -44,7 +44,7 @@ jobs:
             echo "signAllPublications must be set to true in gradle.properties to publish." >&2
             exit 1
           fi
-          VERSION="$(grep -E '^VERSION_NAME=' gradle.properties | cut -d= -f2)"
+          VERSION="$(grep -E '^VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
           if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
             echo "Tag $GITHUB_REF_NAME does not match VERSION_NAME=$VERSION." >&2
             exit 1

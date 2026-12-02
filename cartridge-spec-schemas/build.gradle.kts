@@ -66,13 +66,5 @@ val verifySpecVersion = tasks.register("verifySpecVersion") {
 
 tasks.check { dependsOn(verifySpecVersion) }
 
-mavenPublishing {
-    coordinates(project.group.toString(), "cartridge-spec-schemas", releaseVersion)
-    pom {
-        name.set("SKaiNET cartridge spec schemas")
-        description.set(
-            "JSON Schemas of the SKaiNET cartridge spec $specVersion: descriptor, manifest, blueprint, " +
-                "materialization profile",
-        )
-    }
-}
+// Published by vanniktech maven-publish, configured in gradle.properties (the repository's and this
+// module's), as in the group's other repositories: no mavenPublishing {} block.
