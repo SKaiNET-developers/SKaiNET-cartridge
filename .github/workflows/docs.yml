@@ -44,6 +44,8 @@ jobs:
         run: |
           mkdir -p docs/build/site/schema
           cp docs/modules/ROOT/examples/*.schema.json docs/build/site/schema/
+          # the KPI profiles of the task profiles (ADR-020), at schema/kpis/<task>/<version>/kpis.json
+          cp -r cartridge-task-profiles/kpis docs/build/site/schema/kpis
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

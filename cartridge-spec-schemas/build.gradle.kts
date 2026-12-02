@@ -3,7 +3,7 @@
 //
 //   sk.ainet.cartridge:cartridge-spec-schemas:<spec version>.<patch>
 //
-// Resources only, no code. The schemas are taken from docs/modules/ROOT/examples (the one place
+// Resources only, no code (the tests check the schemas against the examples and the KPI profiles). The schemas are taken from docs/modules/ROOT/examples (the one place
 // they are edited) and packaged under sk/ainet/cartridge/spec/<spec version>/, for example
 // sk/ainet/cartridge/spec/0.5/cartridge-descriptor.schema.json.
 import groovy.json.JsonSlurper
@@ -22,7 +22,10 @@ val schemaFiles = listOf(
     "cartridge-manifest.schema.json",
     "cartridge-blueprint.schema.json",
     "materialization-profile.schema.json",
+    "kpi-profile.schema.json",
 )
+// The KPI profiles of the task profiles (ADR-020), packaged next to the schemas as kpis/<task>/<version>/kpis.json.
+val kpiDir = rootProject.layout.projectDirectory.dir("cartridge-task-profiles/kpis")
 
 version = releaseVersion
 
@@ -34,6 +37,10 @@ tasks.processResources {
     from(schemaDir) {
         include(schemaFiles)
         into("sk/ainet/cartridge/spec/$specVersion")
+    }
+    from(kpiDir) {
+        include("**/kpis.json")
+        into("sk/ainet/cartridge/spec/$specVersion/kpis")
     }
     inputs.property("specVersion", specVersion)
 }
@@ -65,6 +72,22 @@ val verifySpecVersion = tasks.register("verifySpecVersion") {
 }
 
 tasks.check { dependsOn(verifySpecVersion) }
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("com.networknt:json-schema-validator:1.5.6")
+}
+
+// The tests read the schemas and examples where they are edited, and the KPI profiles next to the task profiles.
+tasks.test {
+    useJUnitPlatform()
+    inputs.dir(schemaDir).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(kpiDir).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("spec.schema.dir", schemaDir.asFile.absolutePath)
+    systemProperty("spec.kpis.dir", kpiDir.asFile.absolutePath)
+}
 
 // Published by vanniktech maven-publish, configured in gradle.properties (the repository's and this
 // module's), as in the group's other repositories: no mavenPublishing {} block.

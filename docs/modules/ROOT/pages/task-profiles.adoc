@@ -83,6 +83,17 @@ Consumers on day one (roadmap Phases 3–4): both of the first app's ASR adapter
 ~250–300 LOC of session/channel/PCM plumbing hoists into a shared support lib beside the
 profile), and the native CLI's runners (which currently have no common interface at all).
 
+=== KPIs of `asr/v1`
+
+What a speech recognition cartridge reports so that it can be compared with another one is defined
+in the KPI profile `cartridge-task-profiles/kpis/asr/v1/kpis.json` (xref:adr/adr-020-task-kpi-profiles.adoc[ADR-020]):
+`wer`, `exact_match`, `empty_rate`, `stream_rtf`, `batch_rtf`, `eos_to_final_ms_p50`,
+`eos_to_final_ms_p95`, `first_partial_ms_p50`, `load_ms` and `peak_rss_mb`, each with its unit, its
+definition and the measurement conditions it is defined under. A descriptor states them in
+`measurements` entries with `task_profile: "asr/v1"`. The file is published with the schemas, in
+the artifact `sk.ainet.cartridge:cartridge-spec-schemas` under
+`sk/ainet/cartridge/spec/<version>/kpis/asr/v1/kpis.json`.
+
 == `yolo/v1`
 
 One layer, one artifact (ADR-008) — deliberately simpler than `asr/v1`:
