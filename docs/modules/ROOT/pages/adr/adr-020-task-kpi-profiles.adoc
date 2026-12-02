@@ -163,10 +163,11 @@ per-utterance rates. | required
 all utterances. | recommended
 | `empty_rate` | ratio | lower | Utterances with an empty final transcript, over all utterances. |
 recommended
-| `stream_rtf` | ratio | lower | Per utterance: time spent inside the cartridge's calls while the
-audio streams in, over the audio's duration; the median over utterances. Defined only with paced
-audio (`pipeline`, or `device` with a paced harness). Above 1 the cartridge falls behind a
-microphone. | required for `io.mode: streaming`
+| `stream_rtf` | ratio | lower | Per utterance: the time the cartridge computes on the audio while
+it streams in, over the audio's duration; median. It counts work inside the cartridge's calls and
+work the cartridge does on threads of its own after a call has returned, not time spent waiting for
+audio. Defined only with paced audio (`pipeline`, or `device` with a paced harness). Above 1 the
+cartridge falls behind a microphone. | required for `io.mode: streaming`
 | `batch_rtf` | ratio | lower | Per utterance: all time spent inside the cartridge, final flush
 included, over the audio's duration, the audio fed as fast as the cartridge takes it; the median.
 Condition `device`. | recommended
@@ -191,6 +192,11 @@ Notes that belong to the profile:
 * *The end of speech.* `eos_to_final_ms_*` includes whatever the cartridge does after the input
   ends. A model that decodes in fixed steps pays one step here for every utterance shorter than a
   step; that is the cartridge's property and the KPI is meant to show it.
+* *A cartridge with threads of its own.* A call that hands the audio to a worker thread returns
+  before the work is done. Counting only the time inside the calls would make such a cartridge look
+  faster than one that works inside the call: on one device the calls of a recogniser took 0.22 of
+  the audio's duration and its work 0.31. `stream_rtf` therefore counts the work, wherever it runs;
+  the cartridge reports it, or the harness measures the threads.
 * *Paced audio.* `stream_rtf` and `batch_rtf` are different KPIs because they answer different
   questions (does it keep up; how much compute does it need) and differ by tens of percent on one
   device.
