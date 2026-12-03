@@ -24,5 +24,5 @@ vanishes from the list.
 * xref:adr/adr-017-yolo-raw-head-io.adoc[ADR-017 — `yolo/v1` cartridges are raw-head tensor functions; decode constants in descriptor `attributes`]
 * xref:adr/adr-018-train-and-calibrate-steps.adoc[ADR-018 — `train` and `calibrate` recipe steps: a blueprint may fit parameters to declared data]
 * xref:adr/adr-019-classification-v1-task-profile.adoc[ADR-019 — `classification/v1` task profile: logits out; label set and calibration are pack artifacts]
-* xref:adr/adr-020-task-kpi-profiles.adoc[ADR-020 (proposed) — Task KPI profiles: a cartridge carries the baseline KPIs of each capability it covers]
+* xref:adr/adr-020-task-kpi-profiles.adoc[ADR-020 — Task KPI profiles: a cartridge carries the baseline KPIs of each capability it covers]
 * xref:adr/adr-021-measured-with.adoc[ADR-021 — `measured_with`: a measurement is pinned to the cartridge version and runtime that produced it]

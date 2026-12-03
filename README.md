@@ -16,10 +16,10 @@ app-specific (often closed) glue.
 
 Start with the [MANIFESTO](MANIFESTO.md) (the short front door), then the spec.
 
-> **Project status — normative draft.** Spec v0.5, ABI v0.1. Every section carries a maturity
+> **Project status — normative draft.** Spec v0.6, ABI v0.1. Every section carries a maturity
 > tag (*working* / *drafted* / *direction*). Expect the drafted parts to change through ADRs.
 
-## The spec (v0.5)
+## The spec (v0.6)
 
 Rendered documentation: **https://skainet-developers.github.io/SKaiNET-cartridge/**
 
@@ -58,18 +58,23 @@ The JSON Schemas of each released spec version are published to Maven Central, s
 repository or a tool validates against the released schema without copying files:
 
 ```kotlin
-testImplementation("sk.ainet.cartridge:cartridge-spec-schemas:0.5.0")
+testImplementation("sk.ainet.cartridge:cartridge-spec-schemas:0.6.0")
 ```
 
 The artifact holds resources only. The first two numbers of its version are the spec version, and
 the schemas sit under that version on the classpath:
 
 ```
-sk/ainet/cartridge/spec/0.5/cartridge-descriptor.schema.json
-sk/ainet/cartridge/spec/0.5/cartridge-manifest.schema.json
-sk/ainet/cartridge/spec/0.5/cartridge-blueprint.schema.json
-sk/ainet/cartridge/spec/0.5/materialization-profile.schema.json
+sk/ainet/cartridge/spec/0.6/cartridge-descriptor.schema.json
+sk/ainet/cartridge/spec/0.6/cartridge-manifest.schema.json
+sk/ainet/cartridge/spec/0.6/cartridge-blueprint.schema.json
+sk/ainet/cartridge/spec/0.6/materialization-profile.schema.json
+sk/ainet/cartridge/spec/0.6/kpi-profile.schema.json
+sk/ainet/cartridge/spec/0.6/kpis/asr/v1/kpis.json
 ```
+
+One release holds one spec version: `0.5.0` has the schemas of v0.5 under `spec/0.5/`. A tool that
+checks descriptors of several versions depends on one release per version.
 
 Validate a descriptor against the schema of the `spec_version` it declares.
 
@@ -77,7 +82,7 @@ Validate a descriptor against the schema of the `spec_version` it declares.
 
 - [`cartridge-abi/`](cartridge-abi/) — the ABI header (C, FFI-clean)
 - [`cartridge-spec-schemas/`](cartridge-spec-schemas/) — packages the schemas above as the Maven
-  artifact; a version tag push (`0.5.0`) publishes it
+  artifact; a version tag push (`0.6.0`) publishes it
 - [`cartridge-task-profiles/`](cartridge-task-profiles/) — Kotlin Multiplatform module with the
   public task profiles: `asr/v1` (Flow-based core + callback bridge) and `yolo/v1`
   (single-shot), package `sk.ainet.cartridge.profile`
@@ -120,7 +125,7 @@ from it). Ready-to-paste BibTeX:
   title        = {{SKaiNET} Cartridge Specification},
   year         = {2026},
   doi          = {10.5281/zenodo.23165734},
-  note         = {Specification v0.5, Runtime ABI v0.1. MIT License},
+  note         = {Specification v0.6, Runtime ABI v0.1. MIT License},
   howpublished = {\url{https://github.com/SKaiNET-developers/SKaiNET-cartridge}}
 }
 ```

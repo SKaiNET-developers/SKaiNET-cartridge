@@ -1,11 +1,10 @@
 = ADR-020 — Task KPI profiles: a cartridge carries the baseline KPIs of each capability it covers
 
-*Status:* proposed (2026-12-01, for spec v0.6; schema and first KPI profile added 2026-12-02).
+*Status:* accepted (2026-12-02, spec v0.6; proposed 2026-12-01).
 Extends the descriptor (`capabilities`, `measurements`) and adds one machine-readable file per task
 profile. No ABI, manifest or threat-model change. The descriptor schema carries the structure,
 `cartridge-task-profiles/kpis/asr/v1/kpis.json` is the first KPI profile, and
-`kpi-profile.schema.json` is the schema of such a file. The ADR is accepted with the release of
-v0.6.
+`kpi-profile.schema.json` is the schema of such a file.
 
 == Context
 
@@ -194,9 +193,9 @@ Notes that belong to the profile:
   step; that is the cartridge's property and the KPI is meant to show it.
 * *A cartridge with threads of its own.* A call that hands the audio to a worker thread returns
   before the work is done. Counting only the time inside the calls would make such a cartridge look
-  faster than one that works inside the call: on one device the calls of a recogniser took 0.22 of
-  the audio's duration and its work 0.31. `stream_rtf` therefore counts the work, wherever it runs;
-  the cartridge reports it, or the harness measures the threads.
+  faster than one that works inside the call. `stream_rtf` therefore counts the work, wherever it
+  runs; the cartridge reports it, or the harness measures the threads. For a cartridge that works
+  inside its calls the two are the same number.
 * *Paced audio.* `stream_rtf` and `batch_rtf` are different KPIs because they answer different
   questions (does it keep up; how much compute does it need) and differ by tens of percent on one
   device.
